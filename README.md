@@ -34,6 +34,8 @@ IPToCountryFlagColumn::make('client_ip');
 
 ## Testing
 
+The test suite requires PHP 8.3 or newer.
+
 ```bash
 composer test
 ```
@@ -42,7 +44,7 @@ composer test
 
 The `example/` directory contains a Laravel 12 and Filament 5 application using
 this package through a local Composer path repository. See
-[`example/README.md`](example/README.md) for setup and login instructions.
+[`example/README.md`](https://github.com/mohammadhprp/filament-ip-to-country-flag-column/blob/master/example/README.md) for setup and login instructions.
 
 ## Changelog
 

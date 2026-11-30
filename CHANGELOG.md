@@ -1,6 +1,13 @@
 # Change Log
 
 
+## [2.2.1] - 2026-11-30
+
++ **Changes**:
+    + Refresh the package and example lockfiles to Filament 5.12.2, Livewire 4.4.10, Laravel 12.74.0, and patched Symfony dependencies
+    + Resolve package development dependencies for PHP 8.3 and example dependencies for PHP 8.2
+    + Update the CI PHP setup action and exclude the example app and test configuration from distribution archives
+
 ## [2.2.0] - 2026-09-16
 
 + **Changes**:
