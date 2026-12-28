@@ -1,5 +1,13 @@
 # Change Log
 
+## [2.2.2] - 2026-12-28
+
++ **Security**:
+    + Require Livewire 4.4.13 or newer within major 4; refresh both development and example lockfiles to audited dependencies, including Carbon 3.17.0, Filament 5.12.7, and patched Symfony, Guzzle and OpenSpout.
+    + Decline asynchronous cell resolution if Filament's table-filter scope cannot be applied; bound and validate browser-supplied cell tokens.
+    + Do not send private, reserved or multicast addresses to the default lookup service; bound connection time, total time and response size, verify TLS and do not follow redirects.
+    + Update the example app to PHP 8.3 for patched OpenSpout compatibility. The distributed package retains PHP 8.2 compatibility; consumers should audit their own dependency graph. The currently patched OpenSpout 4.33.1 requires PHP 8.3 or newer.
+
 
 ## [2.2.1] - 2026-11-30
 

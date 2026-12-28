@@ -15,6 +15,8 @@ namespace Mohammadhprp\IPToCountryFlagColumn\Resolution;
  */
 final readonly class CellToken
 {
+    private const MAX_TOKEN_BYTES = 4096;
+
     public function __construct(
         public string $columnName,
         public string $recordKey,
@@ -27,7 +29,11 @@ final readonly class CellToken
 
     public static function decode(string $token): ?self
     {
-        $segments = explode(':', $token);
+        if (strlen($token) > self::MAX_TOKEN_BYTES) {
+            return null;
+        }
+
+        $segments = explode(':', $token, 3);
 
         if (count($segments) !== 2) {
             return null;
@@ -60,6 +66,6 @@ final readonly class CellToken
 
         $decoded = base64_decode(strtr($value, '-_', '+/'), true);
 
-        return $decoded === false ? null : $decoded;
+        return $decoded === false || self::encodeSegment($decoded) !== $value ? null : $decoded;
     }
 }

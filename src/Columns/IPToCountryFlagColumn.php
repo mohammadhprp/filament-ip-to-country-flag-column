@@ -9,10 +9,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Mohammadhprp\IPToCountryFlagColumn\Resolution\CellToken;
+use RuntimeException;
 use Throwable;
 
 class IPToCountryFlagColumn extends TextColumn
 {
+    private const LOOKUP_CONNECT_TIMEOUT_MS = 2000;
+
+    private const LOOKUP_TIMEOUT_MS = 5000;
+
+    private const LOOKUP_MAX_RESPONSE_BYTES = 262144;
+
     protected string $view = 'filament-ip-to-country-flag-column::columns.ip-to-country-flag-column';
 
     protected ?string $ip = null;
@@ -339,6 +346,12 @@ class IPToCountryFlagColumn extends TextColumn
             return collect(($this->locationResolver)($ip));
         }
 
+        // Never disclose private, reserved, link-local or multicast addresses
+        // to the default third-party service. Custom resolvers remain opt-in.
+        if (! self::isPublicUnicast($ip)) {
+            return collect();
+        }
+
         return $this->requestLocation($ip);
     }
 
@@ -346,36 +359,82 @@ class IPToCountryFlagColumn extends TextColumn
     {
         $curl = curl_init();
 
-        curl_setopt_array($curl, [
+        if ($curl === false) {
+            throw new RuntimeException('IP location lookup could not start.');
+        }
+
+        $body = '';
+
+        $configured = curl_setopt_array($curl, $this->lookupOptions($ip, $body));
+
+        if (! $configured || curl_exec($curl) === false) {
+            throw new RuntimeException('IP location lookup failed.');
+        }
+
+        $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+
+        if ($status < 200 || $status >= 300) {
+            throw new RuntimeException('IP location lookup failed.');
+        }
+
+        $location = json_decode($body, true);
+
+        if (! is_array($location)) {
+            throw new RuntimeException('IP location lookup returned an invalid response.');
+        }
+
+        return collect($location);
+    }
+
+    /** @return array<int, mixed> */
+    private function lookupOptions(string $ip, string &$body): array
+    {
+        return [
             CURLOPT_URL => 'https://iplocation.com/',
-            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_RETURNTRANSFER => false,
             CURLOPT_ENCODING => '',
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
-            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT_MS => self::LOOKUP_CONNECT_TIMEOUT_MS,
+            CURLOPT_TIMEOUT_MS => self::LOOKUP_TIMEOUT_MS,
+            CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_CUSTOMREQUEST => 'POST',
             CURLOPT_POSTFIELDS => http_build_query(['ip' => $ip]),
             CURLOPT_HTTPHEADER => [
                 'User-Agent: Mozilla/5.0 (Linux; Android 12.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36',
-                'Accept: */*',
+                'Accept: application/json, */*',
                 'Content-Type: application/x-www-form-urlencoded',
                 'Accept-Language: en-US,en;q=0.5',
-                'Accept-Encoding: gzip, deflate',
                 'Referer: https://iplocation.com/',
                 'Origin: https://iplocation.com',
-                'Connection: keep-alive',
-                'Sec-Fetch-Dest: empty',
-                'Sec-Fetch-Mode: cors',
-                'Sec-Fetch-Site: same-origin',
-                'TE: trailers',
             ],
-        ]);
+            CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body): int {
+                // The cap applies to decompressed response bytes, too.
+                if (strlen($body) + strlen($chunk) > self::LOOKUP_MAX_RESPONSE_BYTES) {
+                    return 0;
+                }
 
-        $response = curl_exec($curl);
+                $body .= $chunk;
 
-        curl_close($curl);
+                return strlen($chunk);
+            },
+        ];
+    }
 
-        return collect(json_decode($response, true));
+    private static function isPublicUnicast(string $ip): bool
+    {
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE)) {
+            return false;
+        }
+
+        $address = inet_pton($ip);
+
+        if ($address === false) {
+            return false;
+        }
+
+        // FILTER_FLAG_GLOBAL_RANGE alone can still classify multicast as global.
+        return strlen($address) === 4 ? ord($address[0]) < 224 : ord($address[0]) !== 255;
     }
 }

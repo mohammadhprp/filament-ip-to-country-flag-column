@@ -136,10 +136,8 @@ class BatchResolver
      * applyFiltersToTableQuery() is protected on the hosting Livewire component and
      * not part of the public HasTable contract, so it is reached via reflection
      * instead of reimplementing filter application and risking silent drift. If it
-     * is ever renamed or removed, fall back to the unscoped query and report, so
-     * the gap surfaces instead of quietly reintroducing "a forged token bypasses
-     * table filters". Never throw: one Filament upgrade should not take down every
-     * table using this column.
+     * is ever renamed or removed, report and decline to resolve cells. A fallback
+     * without table filters could expose records outside the intended table scope.
      *
      * @return Builder<Model>|Relation<Model, Model, mixed>|null
      */
@@ -154,12 +152,11 @@ class BatchResolver
         if (! method_exists($component, 'applyFiltersToTableQuery')) {
             report(new RuntimeException(
                 'IPToCountryFlagColumn\'s BatchResolver could not find Filament\'s '
-                .'applyFiltersToTableQuery() method on ['.$component::class.']. Table filters will '
-                .'NOT be applied when resolving async cells until this is fixed - Filament appears '
-                .'to have changed an internal API this package depends on.'
+                .'applyFiltersToTableQuery() method on ['.$component::class.']. Async cell resolution '
+                .'was declined because the table filters could not be applied.'
             ));
 
-            return $query;
+            return null;
         }
 
         $method = new ReflectionMethod($component, 'applyFiltersToTableQuery');

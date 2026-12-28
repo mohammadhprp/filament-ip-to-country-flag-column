@@ -24,7 +24,7 @@
     "ext-curl": "*",
     "filament/tables": "^5.0",
     "filament/support": "^5.0",
-    "livewire/livewire": "^4.1",
+    "livewire/livewire": "^4.4.13",
     "spatie/laravel-package-tools": "^1.16"
   },
   "require-dev": {

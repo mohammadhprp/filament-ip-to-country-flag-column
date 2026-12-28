@@ -1,10 +1,13 @@
 <?php
 
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Livewire\Component;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Mohammadhprp\IPToCountryFlagColumn\Columns\IPToCountryFlagColumn;
 use Mohammadhprp\IPToCountryFlagColumn\Livewire\IPToCountryFlagColumnHook;
+use Mohammadhprp\IPToCountryFlagColumn\Resolution\BatchResolver;
 use Mohammadhprp\IPToCountryFlagColumn\Resolution\CellToken;
 use Tests\Fixtures\Visit;
 use Tests\Fixtures\VisitsTable;
@@ -40,6 +43,8 @@ it('rejects malformed tokens', function (string $token) {
     'three segments' => ['a:b:c'],
     'empty segment' => [':YQ'],
     'invalid characters' => ['a!b:c'],
+    'noncanonical base64' => ['YR:YQ'],
+    'oversized token' => [str_repeat('a', 4097).':YQ'],
 ]);
 
 it('never invokes the resolver during the synchronous table render', function () {
@@ -243,4 +248,25 @@ it('never renders the resolved value or a tokenless fallback during the table re
     expect($html)->not->toContain('Mountain View, United States')
         ->and($html)->not->toContain('🇺🇸')
         ->and($html)->toContain('data-ip-country-flag-token');
+});
+
+it('fails closed when the table filter scope cannot be applied', function () {
+    $visit = Visit::create(['ip_address' => '8.8.8.8']);
+    $requests = 0;
+    $column = IPToCountryFlagColumn::make('ip_address')->locationResolver(function () use (&$requests): array {
+        $requests++;
+
+        return [];
+    });
+
+    // Simulate a table implementation lacking Filament's filter-scope hook.
+    $component = Mockery::mock(HasTable::class);
+    $table = Mockery::mock(Table::class);
+    $component->shouldReceive('getTable')->once()->andReturn($table);
+    $table->shouldReceive('getVisibleColumns')->once()->andReturn(['ip_address' => $column]);
+    $table->shouldReceive('getQuery')->with(true)->once()->andReturn(Visit::query());
+
+    expect(app(BatchResolver::class)->resolve($component, [makeToken($visit)]))
+        ->toBe(['cells' => []])
+        ->and($requests)->toBe(0);
 });
