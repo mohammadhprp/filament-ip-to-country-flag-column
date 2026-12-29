@@ -1,5 +1,11 @@
 # Change Log
 
+## [2.2.3] - 2026-12-29
+
++ **Security**:
+    + Require Livewire 4.4.14 or newer in the 4.x series and update the package and example lockfiles to address [GHSA-cj62-77f8-5j8p](https://github.com/livewire/livewire/security/advisories/GHSA-cj62-77f8-5j8p).
+    + Refresh affected transitive dependencies in both lockfiles (HTML5, Nette utilities and generator, CommonMark, and email validation).
+
 ## [2.2.2] - 2026-12-28
 
 + **Security**:

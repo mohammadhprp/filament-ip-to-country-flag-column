@@ -9,7 +9,7 @@
 
 ## Installation
 
-Requires Filament 5, Livewire 4.4.13 or newer in the 4.x series, and PHP 8.2 or newer.
+Requires Filament 5, Livewire 4.4.14 or newer in the 4.x series, and PHP 8.2 or newer.
 
 ```bash
 composer require mohammadhprp/filament-ip-to-country-flag-column
@@ -64,7 +64,7 @@ Please see [CHANGELOG](https://github.com/mohammadhprp/filament-ip-to-country-fl
 
 ## Security and dependency updates
 
-Version 2.2.2 requires Livewire 4.4.13 or later in the 4.x series. Application owners should update and audit their resolved Composer dependencies. The bundled example uses PHP 8.3 or newer to install patched OpenSpout (4.33.1). The library still supports PHP 8.2, but that version cannot currently resolve the patched OpenSpout 4.x release; upgrade the application PHP runtime for the audited dependency set.
+Version 2.2.3 requires Livewire 4.4.14 or later in the 4.x series. Application owners should update and audit their resolved Composer dependencies. The bundled example uses PHP 8.3 or newer to install patched OpenSpout (4.33.1). The library still supports PHP 8.2, but that version cannot currently resolve the patched OpenSpout 4.x release; upgrade the application PHP runtime for the audited dependency set.
 
 The default third-party IP lookup only sends public unicast IP addresses and uses a bounded HTTPS request without redirects. Explicit custom location resolvers retain their existing behavior.
 
